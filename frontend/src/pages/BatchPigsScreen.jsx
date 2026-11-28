@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2, Pencil, X, Check, Home, Package, Syringe, TrendingUp } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Pencil, X, Check, Home, Package, Syringe, TrendingUp, ChevronDown, ChevronUp } from 'lucide-react';
 import backgroundImage from '../../src/assets/Gemini_Generated_Image_o4e5bbo4e5bbo4e5.png';
 import BottomNav from '../components/BottomNav';
 // ─── IMPORT FROM CENTRAL api.js ───────────────────────────────
 import { API_BASE, getAuthHeaders } from '../api.js';
+import { getPigWeightTimeline } from '../utils/pigWeightHistory.js';
 // ────────────────────────────────────────────────────────────────
 
 export default function BatchPigsScreen() {
@@ -14,6 +15,7 @@ export default function BatchPigsScreen() {
   const [pigs, setPigs] = useState([]);
   const [batchName, setBatchName] = useState('');
   const [error, setError] = useState(null);
+  const [expandedPigId, setExpandedPigId] = useState(null);
 
   // Modal states
   const [showAddModal, setShowAddModal] = useState(false);
@@ -260,6 +262,47 @@ export default function BatchPigsScreen() {
                       </button>
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setExpandedPigId(expandedPigId === pig.id ? null : pig.id)}
+                    aria-expanded={expandedPigId === pig.id}
+                    className="mt-3 flex items-center justify-between rounded-lg bg-white/25 px-3 py-2 text-sm font-semibold text-gray-800 hover:bg-white/40"
+                  >
+                    <span>Weight timeline</span>
+                    {expandedPigId === pig.id ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                  </button>
+                  {expandedPigId === pig.id && (
+                    <div className="mt-2 overflow-x-auto rounded-lg border border-white/30 bg-white/20">
+                      <table className="w-full text-left text-xs">
+                        <thead className="text-gray-600">
+                          <tr>
+                            <th className="px-3 py-2 font-semibold">Date</th>
+                            <th className="px-3 py-2 text-right font-semibold">Weight</th>
+                            <th className="px-3 py-2 text-right font-semibold">Change</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {getPigWeightTimeline(pig.weight_history).map((entry, index) => (
+                            <tr key={`${entry.recorded_at}-${index}`} className="border-t border-white/30">
+                              <td className="px-3 py-2 text-gray-700">
+                                <div>{entry.recorded_at.slice(0, 10)}</div>
+                                {entry.source === 'acquisition_baseline' && <div className="text-[10px] text-gray-500">Acquisition baseline</div>}
+                              </td>
+                              <td className="px-3 py-2 text-right font-semibold text-gray-900">{entry.weight.toFixed(2)} kg</td>
+                              <td className="px-3 py-2 text-right text-gray-700">
+                                {entry.change === null ? '—' : `${entry.change > 0 ? '+' : ''}${entry.change.toFixed(2)} kg`}
+                              </td>
+                            </tr>
+                          ))}
+                          {getPigWeightTimeline(pig.weight_history).length === 0 && (
+                            <tr>
+                              <td colSpan="3" className="px-3 py-3 text-center text-gray-600">No weight entries recorded yet.</td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
